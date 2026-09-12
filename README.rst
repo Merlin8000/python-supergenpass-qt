@@ -21,9 +21,14 @@ additional features:
 Installation
 =============
 
-Setup is handled by ``distutils``. To install the module and interface, do::
+To install the module and interface for the current user, do::
 
-    python setup.py install
+  python -m pip install --user .
+
+Alternatively, install it in a virtual environment::
+
+  python -m venv .venv
+  .venv/bin/python -m pip install .
 
 The module and the CLI do not require any extra module. The GTK interface
 requires GTK+ 3 and PyGObject_.
