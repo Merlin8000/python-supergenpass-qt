@@ -98,8 +98,8 @@ args = parser.parse_args()
 
 # Do real work
 if args.graphical:
-    from . import gtkui
-    gtkui.GtkUI(args).run()
+    from . import pysideui
+    pysideui.PySideUI(args).run()
 else:
     try:
         if args.domain:
