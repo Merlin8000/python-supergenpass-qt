@@ -5,4 +5,5 @@ Comment=Generate passwords and PINs from a master passphrase
 Icon=supergenpass
 Exec=supergenpass -g
 Terminal=false
+StartupWMClass=supergenpass
 Categories=GTK;Utility;Security;

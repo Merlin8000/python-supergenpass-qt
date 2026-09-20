@@ -7,8 +7,10 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import data_dir, generate, generate_pin, strip_domain
 
-# Base name of the desktop entry (supergenpass.desktop). Linux desktops use it
-# to match a window to that entry and to the icon the entry names.
+# Base name of the desktop entry (supergenpass.desktop) and the name the
+# application goes by on the Linux desktop: the Wayland app id and the X11
+# WM_CLASS. Desktops use it to match a running window to that entry, and so to
+# the icon the entry names.
 DESKTOP_FILE_NAME = 'supergenpass'
 
 # Windows AppUserModelID, in the CompanyName.ProductName form that Microsoft
@@ -176,7 +178,11 @@ class PySideUI:
         self.shapes = []
 
         _set_windows_app_id()  # must happen before any window is created
-        self.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        # Qt takes the application name, and with it the X11 WM_CLASS that
+        # desktops match against the desktop entry, from argv[0]. Given an
+        # empty list, PySide6 names the application after this source file.
+        self.app = QtWidgets.QApplication.instance() or \
+            QtWidgets.QApplication([DESKTOP_FILE_NAME])
         self.app.setWindowIcon(QtGui.QIcon(ICON_PATH))
         QtGui.QGuiApplication.setDesktopFileName(DESKTOP_FILE_NAME)
         self.window = QtWidgets.QDialog()

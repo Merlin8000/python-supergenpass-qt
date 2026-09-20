@@ -1,14 +1,37 @@
 import argparse
+import ast
+import configparser
 import os
+import subprocess
 import sys
 import unittest
 from unittest import mock
 
-from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtGui import QGuiApplication, QIcon, QImage
 from PySide6.QtWidgets import QApplication, QGroupBox
 
 from supergenpass import generate, generate_pin, pysideui
 from supergenpass.pysideui import PySideUI
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DESKTOP_ENTRY = os.path.join(ROOT, 'data', 'supergenpass.desktop')
+
+
+def read_desktop_entry():
+    entry = configparser.ConfigParser(interpolation=None)
+    entry.optionxform = str  # keys of a desktop entry are case-sensitive
+    entry.read(DESKTOP_ENTRY, encoding='utf-8')
+    return entry['Desktop Entry']
+
+
+def setup_data_files():
+    """Return the data_files declared in setup.py as {directory: [files]}."""
+    with open(os.path.join(ROOT, 'setup.py'), encoding='utf-8') as handle:
+        tree = ast.parse(handle.read())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.keyword) and node.arg == 'data_files':
+            return dict(ast.literal_eval(node.value))
+    raise AssertionError('setup.py declares no data_files')
 
 
 class PySideUITest(unittest.TestCase):
@@ -98,6 +121,42 @@ class PySideUITest(unittest.TestCase):
         app_id = pysideui.APP_USER_MODEL_ID
         self.assertLessEqual(len(app_id), 128)
         self.assertNotIn(' ', app_id)
+
+    def test_desktop_entry_matches_the_application_identity(self):
+        # Desktops find the entry, and through it the icon, of a running
+        # window by the name the application announces.
+        entry = read_desktop_entry()
+        self.assertEqual(
+            os.path.splitext(os.path.basename(DESKTOP_ENTRY))[0],
+            pysideui.DESKTOP_FILE_NAME)
+        self.assertEqual(entry['StartupWMClass'], pysideui.DESKTOP_FILE_NAME)
+
+    def test_desktop_entry_icon_is_installed_where_desktops_look(self):
+        # An icon name is looked up in the icon theme. share/pixmaps is not
+        # searched for a per-user install, which left the entry, and so the
+        # window, with a placeholder icon.
+        icon_name = read_desktop_entry()['Icon']
+        size = QImage(pysideui.ICON_PATH).size()
+        directory = 'share/icons/hicolor/%dx%d/apps' % (size.width(),
+                                                        size.height())
+        installed = [os.path.basename(path)
+                     for path in setup_data_files().get(directory, [])]
+        self.assertIn(icon_name + '.png', installed)
+
+    def test_application_is_named_after_the_desktop_entry(self):
+        # Qt fixes the application name, and so the X11 WM_CLASS, when the
+        # QApplication is created: check in a fresh interpreter.
+        code = ('import argparse\n'
+                'from supergenpass.pysideui import PySideUI\n'
+                'args = argparse.Namespace(pin=False, length=10, pinlength=4,\n'
+                "                          algorithm='md5', salt='')\n"
+                'print(PySideUI(args).app.applicationName())\n')
+        env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+        result = subprocess.run([sys.executable, '-c', code], cwd=ROOT,
+                                env=env, capture_output=True, text=True,
+                                timeout=120)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), pysideui.DESKTOP_FILE_NAME)
 
 
 if __name__ == '__main__':
