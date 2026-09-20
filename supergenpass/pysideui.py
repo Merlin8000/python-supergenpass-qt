@@ -1,10 +1,40 @@
 import hashlib
 import math
 import os
+import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import data_dir, generate, generate_pin, strip_domain
+
+# Base name of the desktop entry (supergenpass.desktop). Linux desktops use it
+# to match a window to that entry and to the icon the entry names.
+DESKTOP_FILE_NAME = 'supergenpass'
+
+# Windows AppUserModelID, in the CompanyName.ProductName form that Microsoft
+# recommends (no spaces, at most 128 characters).
+APP_USER_MODEL_ID = 'SuperGenPass.SuperGenPass'
+
+# The icon ships inside the package so it can be found from a source checkout
+# and from an installed copy alike.
+ICON_PATH = os.path.join(data_dir, 'supergenpass.png')
+
+
+def _set_windows_app_id():
+    """Give the process its own identity on the Windows taskbar.
+
+    Windows groups windows by AppUserModelID. Unless one is set explicitly, a
+    Python program is grouped under python.exe and the taskbar can keep
+    showing the Python icon, whatever icon the windows themselves carry.
+    """
+    if sys.platform != 'win32':
+        return
+    import ctypes
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            APP_USER_MODEL_ID)
+    except (AttributeError, OSError):
+        pass  # unavailable before Windows 7; only the taskbar icon suffers
 
 
 class VisualHashWidget(QtWidgets.QWidget):
@@ -145,7 +175,10 @@ class PySideUI:
         self.masterhash = None
         self.shapes = []
 
+        _set_windows_app_id()  # must happen before any window is created
         self.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        self.app.setWindowIcon(QtGui.QIcon(ICON_PATH))
+        QtGui.QGuiApplication.setDesktopFileName(DESKTOP_FILE_NAME)
         self.window = QtWidgets.QDialog()
         self.window.setWindowTitle('SuperGenPass')
         self.window.resize(440, 360)
