@@ -1,42 +1,10 @@
 import hashlib
 import math
 import os
-import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import data_dir, generate, generate_pin, strip_domain
-
-# Base name of the desktop entry (supergenpass.desktop) and the name the
-# application goes by on the Linux desktop: the Wayland app id and the X11
-# WM_CLASS. Desktops use it to match a running window to that entry, and so to
-# the icon the entry names.
-DESKTOP_FILE_NAME = 'supergenpass'
-
-# Windows AppUserModelID, in the CompanyName.ProductName form that Microsoft
-# recommends (no spaces, at most 128 characters).
-APP_USER_MODEL_ID = 'SuperGenPass.SuperGenPass'
-
-# The icon ships inside the package so it can be found from a source checkout
-# and from an installed copy alike.
-ICON_PATH = os.path.join(data_dir, 'supergenpass.png')
-
-
-def _set_windows_app_id():
-    """Give the process its own identity on the Windows taskbar.
-
-    Windows groups windows by AppUserModelID. Unless one is set explicitly, a
-    Python program is grouped under python.exe and the taskbar can keep
-    showing the Python icon, whatever icon the windows themselves carry.
-    """
-    if sys.platform != 'win32':
-        return
-    import ctypes
-    try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            APP_USER_MODEL_ID)
-    except (AttributeError, OSError):
-        pass  # unavailable before Windows 7; only the taskbar icon suffers
 
 
 class VisualHashWidget(QtWidgets.QWidget):
@@ -172,19 +140,15 @@ class VisualHashWidget(QtWidgets.QWidget):
 class PySideUI:
     """Qt-based user interface for SuperGenPass."""
 
+    # How long the copied password stays on the clipboard before it is cleared.
+    CLIPBOARD_TIMEOUT_MS = 120000
+
     def __init__(self, args):
         self.password = ''
         self.masterhash = None
         self.shapes = []
 
-        _set_windows_app_id()  # must happen before any window is created
-        # Qt takes the application name, and with it the X11 WM_CLASS that
-        # desktops match against the desktop entry, from argv[0]. Given an
-        # empty list, PySide6 names the application after this source file.
-        self.app = QtWidgets.QApplication.instance() or \
-            QtWidgets.QApplication([DESKTOP_FILE_NAME])
-        self.app.setWindowIcon(QtGui.QIcon(ICON_PATH))
-        QtGui.QGuiApplication.setDesktopFileName(DESKTOP_FILE_NAME)
+        self.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
         self.window = QtWidgets.QDialog()
         self.window.setWindowTitle('SuperGenPass')
         self.window.resize(440, 360)
@@ -240,11 +204,17 @@ class PySideUI:
         domain = self._clipboard_text()
         if domain:
             self.f_domain.setText(domain)
-            self.f_master.setFocus()
-        else:
-            self.f_domain.setFocus()
 
         self._connect_signals()
+
+        # Pressing Enter in any field must trigger "OK" (like the GTK version).
+        # Without an explicit default, Qt picks the first auto-default button in
+        # tab order, which is "Cancel": Enter then quit without copying anything.
+        self.f_apply.setDefault(True)
+
+        # Set the initial focus only now that the widgets are inside the dialog;
+        # a setFocus() call made before the layout exists is lost on re-parenting.
+        (self.f_master if domain else self.f_domain).setFocus()
 
     def _build_password_tab(self):
         page = QtWidgets.QWidget()
@@ -408,9 +378,13 @@ class PySideUI:
         self.window.adjustSize()
 
     def on_apply(self):
+        if not self.password:
+            return
         clipboard = QtWidgets.QApplication.clipboard()
         clipboard.setText(self.password)
-        QtCore.QTimer.singleShot(120000, self.on_timeout)
+        # The window is only hidden, not closed, so the process stays alive and
+        # keeps owning the clipboard until on_timeout() wipes it and quits.
+        QtCore.QTimer.singleShot(self.CLIPBOARD_TIMEOUT_MS, self.on_timeout)
         self.window.hide()
 
     def on_timeout(self):
