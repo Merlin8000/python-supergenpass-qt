@@ -1,3 +1,47 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "supergenpass"
+version = "0.1"
+description = "SuperGenPass password generator: Python module, command-line tool and Qt interface"
+readme = "README.rst"
+requires-python = ">=3.9"
+license = "GPL-3.0-or-later"
+license-files = ["COPYING"]
+authors = [
+    { name = "Vianney le Clément de Saint-Marcq", email = "vleclement@gmail.com" },
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: Utilities",
+]
+# The module and the command-line tool only use the standard library.
+dependencies = []
+
+[project.optional-dependencies]
+# Needed for `supergenpass -g`.
+gui = ["PySide6-Essentials"]
+
+[project.urls]
+Homepage = "https://github.com/Merlin8000/python-supergenpass"
+Upstream = "https://bitbucket.org/vianney/supergenpass"
+
+[project.scripts]
+supergenpass = "supergenpass.__main__:main"
+
+[tool.setuptools]
+packages = ["supergenpass"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+supergenpass = ["data/*"]
+
+# Desktop menu entry and icon. These are installed relative to the install
+# prefix: ~/.local/share for `pip install --user`, inside the environment for
+# a venv or pipx install.
+[tool.setuptools.data-files]
+"share/applications" = ["data/supergenpass.desktop"]
+"share/icons/hicolor/48x48/apps" = ["supergenpass/data/supergenpass.png"]

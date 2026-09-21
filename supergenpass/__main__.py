@@ -24,25 +24,7 @@ import hashlib
 from . import *
 
 
-# Load default options
-config_filename = __package__ + ".ini"
-config_system = os.path.join('/etc', config_filename)
-if 'XDG_CONFIG_HOME' in os.environ and os.environ['XDG_CONFIG_HOME']:
-    config_user = os.path.join(os.environ['XDG_CONFIG_HOME'], config_filename)
-else:
-    config_user = os.path.expanduser(os.path.join('~', '.config',
-                                                  config_filename))
-
-config = configparser.ConfigParser()
-config.read_dict({__package__: {'length': '10',
-                                'pinlength': 4,
-                                'algorithm': 'md5',
-                                'salt': ''}})
-config.read([config_system, config_user])
-config = config[__package__]
-
-
-# Parse arguments
+# Argument types
 def type_length(arg):
     arg = int(arg)
     if arg < 4:
@@ -64,60 +46,97 @@ def type_algorithm(arg):
     return arg
 
 
-parser = argparse.ArgumentParser()
-parser.description = "Derive a SuperGenPass password from a master password " \
-                     "and a domain name."
-parser.add_argument("domain", nargs='?', help="domain name")
-parser.add_argument("-p", "--pin", action='store_true',
-                    help="generate a PIN instead of a password")
-group = parser.add_mutually_exclusive_group()
-group.add_argument("-n", "--nostrip", action='store_false', dest='strip',
-                   help="use domain name as is without stripping")
-group.add_argument("-g", "--graphical", action='store_true',
-                   help="launch graphical user interface")
-group = parser.add_argument_group("generator options")
-group.description = "These options define how the password will be " \
-                    "generated. The default options may be set in " + \
-                    config_user + " or " + config_system + ". Options are " \
-                    "set under the [" + __package__ + "] section, keys are " \
-                    "the long arguments names."
-group.add_argument("-l", "--length", type=type_length,
-                   default=int(config['length']),
-                   help="length of the generated password (default: "
-                        "%(default)s)")
-group.add_argument("-L", "--pinlength", type=type_pinlength,
-                   default=int(config['pinlength']),
-                   help="length of the generated PIN (default: %(default)s)")
-group.add_argument("-a", "--algorithm", type=type_algorithm,
-                   default=config['algorithm'],
-                   help="hash algorithm (default: %(default)s)")
-group.add_argument("-s", "--salt", default=config['salt'],
-                   help="salt to append to the master password")
-args = parser.parse_args()
+def main(argv=None):
+    """Entry point of the command-line and graphical programs.
 
+    Arguments:
+    argv -- list of command-line arguments (default: sys.argv[1:])
 
-# Do real work
-if args.graphical:
-    from . import pysideui
-    pysideui.PySideUI(args).run()
-else:
-    try:
-        if args.domain:
-            domain = args.domain
-        else:
-            domain = input("Domain name: ")
-        if args.strip:
-            domain = strip_domain(domain)
-        if not domain:
+    """
+    # Load default options
+    config_filename = __package__ + ".ini"
+    config_system = os.path.join('/etc', config_filename)
+    if 'XDG_CONFIG_HOME' in os.environ and os.environ['XDG_CONFIG_HOME']:
+        config_user = os.path.join(os.environ['XDG_CONFIG_HOME'],
+                                   config_filename)
+    else:
+        config_user = os.path.expanduser(os.path.join('~', '.config',
+                                                      config_filename))
+
+    config = configparser.ConfigParser()
+    config.read_dict({__package__: {'length': '10',
+                                    'pinlength': 4,
+                                    'algorithm': 'md5',
+                                    'salt': ''}})
+    config.read([config_system, config_user])
+    config = config[__package__]
+
+    # Parse arguments
+    parser = argparse.ArgumentParser()
+    parser.description = ("Derive a SuperGenPass password from a master "
+                          "password and a domain name.")
+    parser.add_argument("domain", nargs='?', help="domain name")
+    parser.add_argument("-p", "--pin", action='store_true',
+                        help="generate a PIN instead of a password")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("-n", "--nostrip", action='store_false', dest='strip',
+                       help="use domain name as is without stripping")
+    group.add_argument("-g", "--graphical", action='store_true',
+                       help="launch graphical user interface")
+    group = parser.add_argument_group("generator options")
+    group.description = ("These options define how the password will be "
+                         "generated. The default options may be set in " +
+                         config_user + " or " + config_system +
+                         ". Options are set under the [" + __package__ +
+                         "] section, keys are the long arguments names.")
+    group.add_argument("-l", "--length", type=type_length,
+                       default=int(config['length']),
+                       help="length of the generated password (default: "
+                            "%(default)s)")
+    group.add_argument("-L", "--pinlength", type=type_pinlength,
+                       default=int(config['pinlength']),
+                       help="length of the generated PIN (default: "
+                            "%(default)s)")
+    group.add_argument("-a", "--algorithm", type=type_algorithm,
+                       default=config['algorithm'],
+                       help="hash algorithm (default: %(default)s)")
+    group.add_argument("-s", "--salt", default=config['salt'],
+                       help="salt to append to the master password")
+    args = parser.parse_args(argv)
+
+    # Do real work
+    if args.graphical:
+        try:
+            from . import pysideui
+        except ModuleNotFoundError as exc:
+            # PySide6 is an optional dependency (the "gui" extra)
+            if (exc.name or '').split('.')[0] != 'PySide6':
+                raise
+            sys.exit("The graphical interface needs PySide6. Install it "
+                     "with: pip install 'supergenpass[gui]'")
+        pysideui.PySideUI(args).run()
+    else:
+        try:
             if args.domain:
-                parser.error("invalid domain name")
+                domain = args.domain
             else:
-                print("Invalid domain name", file=sys.stderr)
-                sys.exit(1)
-        master = getpass.getpass("Master password: ") + args.salt
-        if args.pin:
-            print(generate_pin(master, domain, args.pinlength))
-        else:
-            print(generate(master, domain, args.length, args.algorithm))
-    except KeyboardInterrupt:
-        print()
+                domain = input("Domain name: ")
+            if args.strip:
+                domain = strip_domain(domain)
+            if not domain:
+                if args.domain:
+                    parser.error("invalid domain name")
+                else:
+                    print("Invalid domain name", file=sys.stderr)
+                    sys.exit(1)
+            master = getpass.getpass("Master password: ") + args.salt
+            if args.pin:
+                print(generate_pin(master, domain, args.pinlength))
+            else:
+                print(generate(master, domain, args.length, args.algorithm))
+        except KeyboardInterrupt:
+            print()
+
+
+if __name__ == '__main__':
+    main()
