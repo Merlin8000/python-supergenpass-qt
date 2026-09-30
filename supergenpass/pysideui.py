@@ -7,6 +7,62 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from . import data_dir, generate, generate_pin, strip_domain
 
 
+class CollapsibleGroup(QtWidgets.QWidget):
+    """Accordion-style collapsible group without a checkbox."""
+
+    def __init__(self, title, parent=None):
+        super().__init__(parent)
+        self._checked = False
+        self._content = None
+
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        header = QtWidgets.QPushButton(title)
+        header.setCheckable(True)
+        header.setChecked(False)
+        header.setStyleSheet(
+            'QPushButton { text-align: left; padding: 6px; border: none; '
+            'background: transparent; font-weight: bold; }'
+            'QPushButton::checked { background: transparent; }'
+        )
+        header.toggled.connect(self._on_toggled)
+        layout.addWidget(header)
+        self._header = header
+
+        container = QtWidgets.QFrame()
+        container.setLayout(QtWidgets.QVBoxLayout())
+        layout.addWidget(container)
+        self._content = container
+
+    @property
+    def content_layout(self):
+        return self._content.layout()
+
+    def isChecked(self):
+        return self._checked
+
+    def setChecked(self, value):
+        self._checked = value
+        self._header.blockSignals(True)
+        self._header.setChecked(value)
+        self._header.blockSignals(False)
+        self._content.setVisible(value)
+
+    def _on_toggled(self, checked):
+        self._checked = checked
+        self._content.setVisible(checked)
+        self.emit_toggled(checked)
+
+    def emit_toggled(self, checked):
+        if hasattr(self, '_callback') and self._callback:
+            self._callback(checked, self)
+
+    def setCallback(self, callback):
+        self._callback = callback
+
+
 class VisualHashWidget(QtWidgets.QWidget):
     """Draw a visual hash similar to the GTK version."""
 
@@ -159,6 +215,10 @@ class PySideUI:
             with open(css_path, encoding='utf-8') as handle:
                 self.window.setStyleSheet(handle.read())
 
+        icon_path = os.path.join(data_dir, 'supergenpass.png')
+        if os.path.exists(icon_path):
+            self.window.setWindowIcon(QtGui.QIcon(icon_path))
+
         self.f_domain = QtWidgets.QLineEdit()
         self.f_master = QtWidgets.QLineEdit()
         self.f_master.setEchoMode(QtWidgets.QLineEdit.Password)
@@ -225,19 +285,18 @@ class PySideUI:
         result_layout.addWidget(self.f_show_password)
         layout.addLayout(result_layout)
 
-        expander1 = QtWidgets.QGroupBox('Options')
-        expander1.setCheckable(True)
-        expander1.setChecked(False)
+        expander1 = CollapsibleGroup('Options')
         self.f_expanders.append(expander1)
-        grid = QtWidgets.QGridLayout(expander1)
+        grid = QtWidgets.QGridLayout()
         grid.addWidget(QtWidgets.QLabel('Length:'), 0, 0)
         grid.addWidget(self.f_length, 0, 1)
         grid.addWidget(QtWidgets.QLabel('Algorithm:'), 1, 0)
         grid.addWidget(self.f_algorithm, 1, 1)
         grid.addWidget(QtWidgets.QLabel('Salt:'), 2, 0)
         grid.addWidget(self.f_salt, 2, 1)
+        expander1.content_layout.addLayout(grid)
         layout.addWidget(expander1)
-        expander1.toggled.connect(
+        expander1.setCallback(
             lambda checked, expander=expander1: self.on_options_toggled(checked, expander)
         )
         return page
@@ -247,15 +306,14 @@ class PySideUI:
         layout = QtWidgets.QVBoxLayout(page)
         layout.addWidget(QtWidgets.QLabel('Generated PIN:'))
         layout.addWidget(self.f_pin)
-        expander2 = QtWidgets.QGroupBox('Options')
-        expander2.setCheckable(True)
-        expander2.setChecked(False)
+        expander2 = CollapsibleGroup('Options')
         self.f_expanders.append(expander2)
-        grid = QtWidgets.QGridLayout(expander2)
+        grid = QtWidgets.QGridLayout()
         grid.addWidget(QtWidgets.QLabel('PIN length:'), 0, 0)
         grid.addWidget(self.f_pinlength, 0, 1)
+        expander2.content_layout.addLayout(grid)
         layout.addWidget(expander2)
-        expander2.toggled.connect(
+        expander2.setCallback(
             lambda checked, expander=expander2: self.on_options_toggled(checked, expander)
         )
         return page

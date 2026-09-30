@@ -8,10 +8,10 @@ import unittest
 from unittest import mock
 
 from PySide6.QtGui import QGuiApplication, QIcon, QImage
-from PySide6.QtWidgets import QApplication, QGroupBox
+from PySide6.QtWidgets import QApplication
 
 from supergenpass import generate, generate_pin, pysideui
-from supergenpass.pysideui import PySideUI
+from supergenpass.pysideui import CollapsibleGroup, PySideUI
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DESKTOP_ENTRY = os.path.join(ROOT, 'data', 'supergenpass.desktop')
@@ -62,11 +62,9 @@ class PySideUITest(unittest.TestCase):
 
     def test_options_toggle_closes_other_panels(self):
         ui = PySideUI.__new__(PySideUI)
-        ui.f_expanders = [QGroupBox('Password options'), QGroupBox('PIN options')]
+        ui.f_expanders = [CollapsibleGroup('Password options'), CollapsibleGroup('PIN options')]
         ui.window = type('Window', (), {'adjustSize': lambda self: None})()
 
-        ui.f_expanders[0].setCheckable(True)
-        ui.f_expanders[1].setCheckable(True)
         ui.f_expanders[0].setChecked(True)
         ui.f_expanders[1].setChecked(True)
 
