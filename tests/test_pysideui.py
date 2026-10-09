@@ -1,9 +1,9 @@
 import argparse
-import ast
 import configparser
 import os
 import subprocess
 import sys
+import tomllib
 import unittest
 from unittest import mock
 
@@ -25,13 +25,13 @@ def read_desktop_entry():
 
 
 def setup_data_files():
-    """Return the data_files declared in setup.py as {directory: [files]}."""
-    with open(os.path.join(ROOT, 'setup.py'), encoding='utf-8') as handle:
-        tree = ast.parse(handle.read())
-    for node in ast.walk(tree):
-        if isinstance(node, ast.keyword) and node.arg == 'data_files':
-            return dict(ast.literal_eval(node.value))
-    raise AssertionError('setup.py declares no data_files')
+    """Return the data files declared in pyproject.toml as {directory: [files]}."""
+    with open(os.path.join(ROOT, 'pyproject.toml'), 'rb') as handle:
+        project = tomllib.load(handle)
+    try:
+        return dict(project['tool']['setuptools']['data-files'])
+    except KeyError:
+        raise AssertionError('pyproject.toml declares no data files')
 
 
 class PySideUITest(unittest.TestCase):

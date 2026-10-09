@@ -1,11 +1,11 @@
 ==============================================
- SuperGenPass Python module and GTK interface
+ SuperGenPass Python module and Qt interface
 ==============================================
 
 This project is a Python 3.x implementation of the SuperGenPass_ bookmarklet,
 designed to be compatible with the `Android SuperGenPass utility`_.
 It provides a module to be used in other programs, a command-line interface and
-a GTK 3 interface.
+a Qt interface (PySide6).
 
 Compared with the original SuperGenPass_ bookmarklet, it has a number of
 additional features:
@@ -30,10 +30,12 @@ Alternatively, install it in a virtual environment::
   python -m venv .venv
   .venv/bin/python -m pip install .
 
-The module and the CLI do not require any extra module. The GTK interface
-requires GTK+ 3 and PyGObject_.
+The module and the CLI do not require any extra module. The graphical
+interface requires PySide6_, which can be installed with the ``gui`` extra::
 
-.. _PyGObject: https://live.gnome.org/PyGObject
+  python -m pip install --user ".[gui]"
+
+.. _PySide6: https://pypi.org/project/PySide6/
 
 
 Usage
@@ -57,7 +59,7 @@ As a standalone program
 You can launch the CLI using ``supergenpass`` in your shell. Use with ``-h``
 to get the full list of accepted arguments.
 
-To launch the GTK interface, use ``supergenpass -g``. The domain textbox will
+To launch the graphical interface, use ``supergenpass -g``. The domain textbox will
 be populated with the clipboard's content if a URL or domain name is
 recognized. The derived password will be copied to the clipboard when clicking
 on the OK button. If the password is still in the clipboard after 2 minutes,

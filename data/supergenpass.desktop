@@ -6,4 +6,4 @@ Icon=supergenpass
 Exec=supergenpass -g
 Terminal=false
 StartupWMClass=supergenpass
-Categories=GTK;Utility;Security;
+Categories=Utility;Security;

@@ -44,4 +44,4 @@ supergenpass = ["data/*"]
 # a venv or pipx install.
 [tool.setuptools.data-files]
 "share/applications" = ["data/supergenpass.desktop"]
-"share/icons/hicolor/48x48/apps" = ["supergenpass/data/supergenpass.png"]
+"share/icons/hicolor/100x100/apps" = ["supergenpass/data/supergenpass.png"]

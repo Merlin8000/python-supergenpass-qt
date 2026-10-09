@@ -23,39 +23,18 @@ Use `py -m supergenpass` rather than `scripts/supergenpass`. The latter is a Uni
 
 ## Graphical interface
 
-The current graphical interface uses GTK 3 and PyGObject:
+The graphical interface uses PySide6 (Qt for Python) and runs natively on
+Windows — no WSL2 or X server is needed. Install it with the `gui` extra:
 
-```python
-from gi.repository import Gtk, Gdk, GLib
+```powershell
+py -m pip install .[gui]
+py -m supergenpass -g
 ```
-
-This is the main Windows compatibility issue. The existing `-g` interface is not a native Windows installation path.
-
-### Option 1: Run the existing GUI with WSL2
-
-Use Ubuntu or another Linux distribution under WSL2. Install the GTK 3 and PyGObject system packages there, configure an X11 or Wayland display, clone the repository inside WSL, and run:
-
-```bash
-python -m pip install .
-python -m supergenpass -g
-```
-
-The exact display setup depends on the WSL distribution and Windows display integration being used.
-
-### Option 2: Port the GUI to a Windows-friendly toolkit
-
-For a native Windows application, replace `supergenpass/gtkui.py` with an implementation using one of these toolkits:
-
-- `tkinter`: included with the standard Python distribution and requires no additional Python package.
-- `PySide6` or `PyQt6`: richer native desktop UI options, but they add a dependency.
-
-The password and PIN generation logic in `supergenpass/__init__.py` can remain unchanged.
 
 ## Packaging work for a native Windows release
 
 A polished Windows release should also:
 
-- Add a Windows console entry point in the packaging configuration.
 - Replace the Unix `scripts/supergenpass` launcher with a platform-neutral entry point.
 - Remove or conditionally install the Linux `.desktop` file and `/usr/share/...` data files.
 - Store user configuration in a Windows-appropriate location, such as `%APPDATA%`, instead of `/etc` and `~/.config`.
@@ -63,4 +42,4 @@ A polished Windows release should also:
 
 ## Current recommendation
 
-Use `py -m supergenpass` for the CLI on Windows now. Use WSL2 for the existing GTK GUI, or port the GUI to `tkinter`, `PySide6`, or `PyQt6` for a native Windows experience.
+Use `py -m supergenpass` for the CLI on Windows. The graphical interface (`supergenpass -g`) runs natively via PySide6; install it with `py -m pip install .[gui]`.

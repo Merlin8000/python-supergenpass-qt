@@ -97,7 +97,7 @@ class CollapsibleGroup(QtWidgets.QWidget):
 
 
 class VisualHashWidget(QtWidgets.QWidget):
-    """Draw a visual hash similar to the GTK version."""
+    """Draw a visual hash of the master passphrase."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -316,7 +316,7 @@ class PySideUI:
 
         self._connect_signals()
 
-        # Pressing Enter in any field must trigger "OK" (like the GTK version).
+        # Pressing Enter in any field must trigger "OK".
         # Without an explicit default, Qt picks the first auto-default button in
         # tab order, which is "Cancel": Enter then quit without copying anything.
         self.f_apply.setDefault(True)
