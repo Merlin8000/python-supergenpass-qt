@@ -27,7 +27,7 @@ setup(name="supergenpass",
       packages=['supergenpass'],
       package_data={'supergenpass': ['data/*']},
       scripts=['scripts/supergenpass'],
-      data_files=[('share/icons/hicolor/48x48/apps',
+      data_files=[('share/icons/hicolor/100x100/apps',
                    ['supergenpass/data/supergenpass.png']),
                   ('share/applications', ['data/supergenpass.desktop'])],
      )

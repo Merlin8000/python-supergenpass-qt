@@ -39,6 +39,11 @@ class PySideUITest(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+    def setUp(self):
+        # A password copied by an earlier test would otherwise leak into the
+        # domain prefill, which reads the clipboard.
+        self.app.clipboard().clear()
+
     def test_password_generation_matches_generator_logic(self):
         ui = PySideUI.__new__(PySideUI)
         ui.method = 0
@@ -73,9 +78,10 @@ class PySideUITest(unittest.TestCase):
         self.assertTrue(ui.f_expanders[0].isChecked())
         self.assertFalse(ui.f_expanders[1].isChecked())
 
-    def _make_ui(self):
+    def _make_ui(self, domain=None, strip=True):
         args = argparse.Namespace(pin=False, length=10, pinlength=4,
-                                  algorithm='md5', salt='')
+                                  algorithm='md5', salt='',
+                                  domain=domain, strip=strip)
         return PySideUI(args)
 
     def _run_app_id_helper(self, platform):
@@ -147,7 +153,8 @@ class PySideUITest(unittest.TestCase):
         code = ('import argparse\n'
                 'from supergenpass.pysideui import PySideUI\n'
                 'args = argparse.Namespace(pin=False, length=10, pinlength=4,\n'
-                "                          algorithm='md5', salt='')\n"
+                "                          algorithm='md5', salt='', domain=None,\n"
+                "                          strip=True)\n"
                 'print(PySideUI(args).app.applicationName())\n')
         env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
         result = subprocess.run([sys.executable, '-c', code], cwd=ROOT,
@@ -155,6 +162,99 @@ class PySideUITest(unittest.TestCase):
                                 timeout=120)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip(), pysideui.DESKTOP_FILE_NAME)
+
+    def test_domain_argument_prefills_the_domain_field(self):
+        ui = self._make_ui(domain='https://example.com/page')
+        self.assertEqual(ui.f_domain.text(), 'example.com')
+
+    def test_nostrip_keeps_the_domain_argument_verbatim(self):
+        ui = self._make_ui(domain='https://example.com/page', strip=False)
+        self.assertEqual(ui.f_domain.text(), 'https://example.com/page')
+
+    def test_unstrippable_domain_argument_is_shown_raw(self):
+        ui = self._make_ui(domain='localhost')
+        self.assertEqual(ui.f_domain.text(), 'localhost')
+
+    def test_domain_argument_wins_over_the_clipboard(self):
+        self.app.clipboard().setText('https://clipboard.example/page')
+        ui = self._make_ui(domain='https://example.com/page')
+        self.assertEqual(ui.f_domain.text(), 'example.com')
+
+    def test_clipboard_url_prefills_the_domain_field(self):
+        self.app.clipboard().setText('https://example.com/page')
+        ui = self._make_ui()
+        self.assertEqual(ui.f_domain.text(), 'example.com')
+
+    def test_clipboard_domain_prefills_the_domain_field(self):
+        self.app.clipboard().setText('example.com')
+        ui = self._make_ui()
+        self.assertEqual(ui.f_domain.text(), 'example.com')
+
+    def test_domain_field_stays_empty_without_argument_or_clipboard(self):
+        ui = self._make_ui()
+        self.assertEqual(ui.f_domain.text(), '')
+
+    def _make_ui_with_wl_paste(self, run, platform='wayland'):
+        """Build the UI with the platform and wl-paste mocked out.
+
+        The test app runs on the offscreen platform, so the real
+        platformName() would never open the Wayland fallback; mock it to
+        steer the gate, and mock subprocess.run so no real wl-paste (and no
+        real display clipboard) is ever touched.
+        """
+        with mock.patch.object(pysideui.QtWidgets.QApplication,
+                               'platformName', return_value=platform), \
+                mock.patch.object(pysideui.subprocess, 'run', run):
+            ui = self._make_ui()
+        return ui, run
+
+    def test_wayland_fallback_reads_wl_paste_when_qt_clipboard_is_empty(self):
+        # Some Wayland compositors (KWin 6.7) never deliver the selection to
+        # Qt's classic wl_data_device clipboard; wl-paste reads the same
+        # selection via ext-data-control, so the fallback must prefill.
+        run = mock.Mock(return_value=mock.Mock(
+            returncode=0, stdout=b'https://clipboard.example/page'))
+        ui, run = self._make_ui_with_wl_paste(run)
+        self.assertEqual(ui.f_domain.text(), 'clipboard.example')
+        run.assert_called_once_with(['wl-paste', '--no-newline'],
+                                    capture_output=True, timeout=2)
+
+    def test_wayland_fallback_is_skipped_when_qt_clipboard_has_text(self):
+        self.app.clipboard().setText('https://example.com/page')
+        run = mock.Mock()
+        ui, run = self._make_ui_with_wl_paste(run)
+        self.assertEqual(ui.f_domain.text(), 'example.com')
+        run.assert_not_called()
+
+    def test_wayland_fallback_is_skipped_off_wayland(self):
+        run = mock.Mock()
+        ui, run = self._make_ui_with_wl_paste(run, platform='xcb')
+        self.assertEqual(ui.f_domain.text(), '')
+        run.assert_not_called()
+
+    def test_wayland_fallback_ignores_a_missing_wl_paste(self):
+        run = mock.Mock(side_effect=FileNotFoundError('wl-paste'))
+        ui, run = self._make_ui_with_wl_paste(run)
+        self.assertEqual(ui.f_domain.text(), '')
+
+    def test_wayland_fallback_ignores_a_hung_wl_paste(self):
+        run = mock.Mock(side_effect=subprocess.TimeoutExpired(
+            cmd='wl-paste', timeout=2))
+        ui, run = self._make_ui_with_wl_paste(run)
+        self.assertEqual(ui.f_domain.text(), '')
+
+    def test_wayland_fallback_ignores_a_failing_wl_paste(self):
+        run = mock.Mock(return_value=mock.Mock(returncode=1, stdout=b''))
+        ui, run = self._make_ui_with_wl_paste(run)
+        self.assertEqual(ui.f_domain.text(), '')
+
+    def test_wayland_fallback_ignores_unstrippable_text(self):
+        # Like the Qt clipboard path, only a recognizable domain or URL is
+        # prefilled; anything else leaves the field empty.
+        run = mock.Mock(return_value=mock.Mock(returncode=0,
+                                               stdout=b'localhost'))
+        ui, run = self._make_ui_with_wl_paste(run)
+        self.assertEqual(ui.f_domain.text(), '')
 
 
 if __name__ == '__main__':

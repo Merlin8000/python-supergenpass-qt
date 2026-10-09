@@ -1,10 +1,43 @@
 import hashlib
 import math
 import os
+import subprocess
+import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
 from . import data_dir, generate, generate_pin, strip_domain
+
+# Base name of the desktop entry (supergenpass.desktop) and the name the
+# application goes by on the Linux desktop: the Wayland app id and the X11
+# WM_CLASS. Desktops use it to match a running window to that entry, and so to
+# the icon the entry names.
+DESKTOP_FILE_NAME = 'supergenpass'
+
+# Windows AppUserModelID, in the CompanyName.ProductName form that Microsoft
+# recommends (no spaces, at most 128 characters).
+APP_USER_MODEL_ID = 'SuperGenPass.SuperGenPass'
+
+# The icon ships inside the package so it can be found from a source checkout
+# and from an installed copy alike.
+ICON_PATH = os.path.join(data_dir, 'supergenpass.png')
+
+
+def _set_windows_app_id():
+    """Give the process its own identity on the Windows taskbar.
+
+    Windows groups windows by AppUserModelID. Unless one is set explicitly, a
+    Python program is grouped under python.exe and the taskbar can keep
+    showing the Python icon, whatever icon the windows themselves carry.
+    """
+    if sys.platform != 'win32':
+        return
+    import ctypes
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            APP_USER_MODEL_ID)
+    except (AttributeError, OSError):
+        pass  # unavailable before Windows 7; only the taskbar icon suffers
 
 
 class CollapsibleGroup(QtWidgets.QWidget):
@@ -204,7 +237,14 @@ class PySideUI:
         self.masterhash = None
         self.shapes = []
 
-        self.app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        _set_windows_app_id()  # must happen before any window is created
+        # Qt takes the application name, and with it the X11 WM_CLASS that
+        # desktops match against the desktop entry, from argv[0]. Given an
+        # empty list, PySide6 names the application after this source file.
+        self.app = QtWidgets.QApplication.instance() or \
+            QtWidgets.QApplication([DESKTOP_FILE_NAME])
+        self.app.setWindowIcon(QtGui.QIcon(ICON_PATH))
+        QtGui.QGuiApplication.setDesktopFileName(DESKTOP_FILE_NAME)
         self.window = QtWidgets.QDialog()
         self.window.setWindowTitle('SuperGenPass')
         self.window.resize(440, 360)
@@ -215,9 +255,7 @@ class PySideUI:
             with open(css_path, encoding='utf-8') as handle:
                 self.window.setStyleSheet(handle.read())
 
-        icon_path = os.path.join(data_dir, 'supergenpass.png')
-        if os.path.exists(icon_path):
-            self.window.setWindowIcon(QtGui.QIcon(icon_path))
+        self.window.setWindowIcon(QtGui.QIcon(ICON_PATH))
 
         self.f_domain = QtWidgets.QLineEdit()
         self.f_master = QtWidgets.QLineEdit()
@@ -261,7 +299,18 @@ class PySideUI:
             self.f_algorithm.setCurrentText(args.algorithm.lower())
         self.f_salt.setText(args.salt)
 
-        domain = self._clipboard_text()
+        if args.domain:
+            # A domain given on the command line wins over the clipboard.
+            domain = args.domain
+            if args.strip:
+                stripped = strip_domain(domain)
+                if stripped:
+                    domain = stripped
+                # strip_domain() returns None for names it does not recognize
+                # (e.g. a single label such as "localhost"); keep the raw text
+                # so the user can see and correct it.
+        else:
+            domain = self._clipboard_text()
         if domain:
             self.f_domain.setText(domain)
 
@@ -359,7 +408,39 @@ class PySideUI:
                 domain = strip_domain(text)
                 if domain:
                     return domain
+        # Qt's read came back empty; on Wayland that can mean the compositor
+        # never delivered the selection to Qt, not that there is no text.
+        text = self._wayland_clipboard_text()
+        if text:
+            domain = strip_domain(text)
+            if domain:
+                return domain
         return ''
+
+    def _wayland_clipboard_text(self):
+        """Read the clipboard with wl-paste, as a Wayland-only fallback.
+
+        Some Wayland compositors (observed with KWin 6.7) deliver the
+        clipboard selection only through the ext-data-control protocol, which
+        some Qt builds never bind; Qt's classic wl_data_device clipboard then
+        never receives a selection event and QClipboard.text() keeps returning
+        an empty string even though the user has copied text. wl-paste reads
+        the same selection via ext-data-control, so it succeeds where Qt
+        fails. The fallback is only attempted when Qt's own read came back
+        empty, so working setups (X11, Windows, healthy Wayland) never pay
+        for the subprocess.
+        """
+        if QtWidgets.QApplication.platformName() != 'wayland':
+            return ''
+        try:
+            proc = subprocess.run(
+                ['wl-paste', '--no-newline'],
+                capture_output=True, timeout=2)
+        except (OSError, subprocess.SubprocessError):
+            return ''  # wl-paste missing, or it hung
+        if proc.returncode != 0:
+            return ''
+        return proc.stdout.decode('utf-8', 'replace')
 
     def run(self):
         self.window.show()
