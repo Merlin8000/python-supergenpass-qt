@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "supergenpass"
 version = "0.1"
 description = "SuperGenPass password generator: Python module, command-line tool and Qt interface"
-readme = "README.rst"
+readme = "README.md"
 requires-python = ">=3.9"
 license = "GPL-3.0-or-later"
 license-files = ["COPYING"]
