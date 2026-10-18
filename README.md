@@ -63,6 +63,13 @@ configuration). See `supergenpass -h` for more information.
 
 ## Author, license and acknowledgements
 
+This project was adopted from [python-supergenpass](https://github.com/vianney/python-supergenpass)
+by Vianney le Clément de Saint-Marcq, and modified to use PySide6 instead of GTK+.
+
+The source code for this project is available at
+<https://github.com/Merlin8000/python-supergenpass>.
+
+Copyright (C) 2026  Paul Dunbar <merlin AT ethernaut · net>
 Copyright (C) 2012-2013  Vianney le Clément de Saint-Marcq <vleclement AT gmail · com>
 
 This program is free software: you can redistribute it and/or modify

@@ -1,5 +1,12 @@
 # Windows 11 Setup
 
+> **Copyright and license.** Copyright (C) 2026 Paul Dunbar
+> <merlin@ethernaut.net>. This document is part of the SuperGenPass project and
+> is free software: you can redistribute it and/or modify it under the terms of
+> the GNU General Public License as published by the Free Software Foundation,
+> either version 3 of the License, or (at your option) any later version. See
+> [COPYING](COPYING) for the full license text.
+
 ## Command-line interface
 
 The password-generation core uses only Python's standard library and works on Windows 11.

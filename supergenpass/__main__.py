@@ -1,4 +1,5 @@
 # SuperGenPass executable
+# Copyright (C) 2026  Paul Dunbar <merlin@ethernaut.net>
 # Copyright (C) 2012-2013  Vianney le Clément de Saint-Marcq <vleclement@gmail.com>
 #
 # This program is free software: you can redistribute it and/or modify
