@@ -57,6 +57,10 @@ recognized. The derived password will be copied to the clipboard when clicking
 on the OK button. If the password is still in the clipboard after 2 minutes,
 it will be cleared.
 
+On Windows, installing from source automatically adds a `SuperGenPass`
+entry to the Start Menu that opens the graphical interface without a console
+window (see [WINDOWS.md](WINDOWS.md)).
+
 The default options may be altered in `~/.config/supergenpass.ini` (for
 user-specific configuration) or `/etc/supergenpass.ini` (for system-wide
 configuration). See `supergenpass -h` for more information.

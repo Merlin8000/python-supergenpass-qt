@@ -38,6 +38,62 @@ py -m pip install .[gui]
 py -m supergenpass -g
 ```
 
+## Start Menu shortcut
+
+Installing from source on Windows automatically creates a Start Menu
+shortcut that launches the graphical interface — no extra command is needed.
+During the build, the package's PEP 517 backend (`build_backend.py`) writes
+`SuperGenPass.lnk` to the per-user Start Menu
+(`%APPDATA%\Microsoft\Windows\Start Menu\Programs`), so it does not require
+administrator rights.
+
+The shortcut targets `pyw`, the windowed Python launcher that ships with
+standard Windows Python installs and is on `PATH`, with the arguments
+`-m supergenpass -g`, so the GUI opens without a console window. It uses
+`supergenpass\data\supergenpass.ico` from the source checkout as its icon.
+
+Notes and limitations:
+
+- The shortcut is only created when the wheel is built from source
+  (for example `py -m pip install .[gui]`). Installing a pre-built wheel
+  does not run the build hook, so no shortcut is created.
+- `pyw` ignores activated virtual environments: `pyw -m supergenpass` finds
+  the package in the default Python environment only. If you install into a
+  virtual environment, launch the GUI with that environment's `pythonw`
+  instead.
+- The icon is referenced from the source checkout. If you delete the
+  checkout, the shortcut keeps working but loses its icon.
+- Re-run `py -m pip install .` to replace the shortcut, for example after
+  upgrading Python.
+
+## Standalone executable (optional)
+
+If you would rather ship a single `.exe` than depend on an installed Python,
+build one with [PyInstaller](https://pyinstaller.org/). Create a small
+launcher, `supergenpass_gui.py`:
+
+```python
+import argparse
+from supergenpass.pysideui import PySideUI
+
+args = argparse.Namespace(pin=False, length=10, pinlength=4,
+                          algorithm='md5', salt='', domain=None, strip=True)
+PySideUI(args).run()
+```
+
+Then, from the directory containing the `supergenpass` package:
+
+```powershell
+py -m pip install pyinstaller
+py -m PyInstaller --onefile --windowed --name SuperGenPass `
+    --add-data "supergenpass\data;supergenpass\data" `
+    --icon supergenpass\data\supergenpass.ico supergenpass_gui.py
+```
+
+The result is `dist\SuperGenPass.exe`. Note that PyInstaller bundling of
+PySide6 has known edge cases (plugin discovery, file size), so test the
+resulting executable on the target machine before distributing it.
+
 ## Packaging work for a native Windows release
 
 A polished Windows release should also:
@@ -46,6 +102,7 @@ A polished Windows release should also:
 - Remove or conditionally install the Linux `.desktop` file and `/usr/share/...` data files.
 - Store user configuration in a Windows-appropriate location, such as `%APPDATA%`, instead of `/etc` and `~/.config`.
 - Add Windows testing for the CLI, package installation, resource-file loading, and the chosen GUI toolkit.
+- Optionally ship the PyInstaller standalone executable (`dist\SuperGenPass.exe`, see above) alongside the `pip` installation.
 
 ## Current recommendation
 

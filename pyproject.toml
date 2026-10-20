@@ -1,6 +1,10 @@
 [build-system]
 requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+# Custom backend: wraps setuptools.build_meta and creates the Windows
+# Start Menu shortcut when the wheel is built from source. backend-path
+# makes the backend module, which lives in the project root, importable.
+build-backend = "build_backend"
+backend-path = ["."]
 
 [project]
 name = "supergenpass"
