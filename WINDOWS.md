@@ -73,12 +73,13 @@ build one with [PyInstaller](https://pyinstaller.org/). Create a small
 launcher, `supergenpass_gui.py`:
 
 ```python
-import argparse
-from supergenpass.pysideui import PySideUI
+import sys
+from supergenpass.__main__ import main
 
-args = argparse.Namespace(pin=False, length=10, pinlength=4,
-                          algorithm='md5', salt='', domain=None, strip=True)
-PySideUI(args).run()
+# The executable is windowed, so with no arguments it opens the GUI;
+# any arguments are forwarded to the module entry point, the same one
+# used by `py -m supergenpass`.
+main(sys.argv[1:] or ['-g'])
 ```
 
 Then, from the directory containing the `supergenpass` package:
@@ -90,9 +91,11 @@ py -m PyInstaller --onefile --windowed --name SuperGenPass `
     --icon supergenpass\data\supergenpass.ico supergenpass_gui.py
 ```
 
-The result is `dist\SuperGenPass.exe`. Note that PyInstaller bundling of
-PySide6 has known edge cases (plugin discovery, file size), so test the
-resulting executable on the target machine before distributing it.
+The result is `dist\SuperGenPass.exe`. It accepts the same arguments as
+`py -m supergenpass`: double-clicking it opens the GUI, and options such as
+`-g example.com -l 16` are forwarded to the module. Note that PyInstaller
+bundling of PySide6 has known edge cases (plugin discovery, file size), so
+test the resulting executable on the target machine before distributing it.
 
 ## Packaging work for a native Windows release
 
