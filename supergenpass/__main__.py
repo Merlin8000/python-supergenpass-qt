@@ -42,8 +42,9 @@ def type_pinlength(arg):
 
 def type_algorithm(arg):
     if arg not in hashlib.algorithms_available:
-        raise argparse.ArgumentTypeError("hash algorithm {} is not available"
-                                         .format(arg))
+        raise argparse.ArgumentTypeError(
+            "hash algorithm {} is not available".format(arg)
+        )
     return arg
 
 
@@ -56,65 +57,93 @@ def main(argv=None):
     """
     # Load default options
     config_filename = __package__ + ".ini"
-    config_system = os.path.join('/etc', config_filename)
-    if 'XDG_CONFIG_HOME' in os.environ and os.environ['XDG_CONFIG_HOME']:
-        config_user = os.path.join(os.environ['XDG_CONFIG_HOME'],
-                                   config_filename)
+    config_system = os.path.join("/etc", config_filename)
+    if "XDG_CONFIG_HOME" in os.environ and os.environ["XDG_CONFIG_HOME"]:
+        config_user = os.path.join(os.environ["XDG_CONFIG_HOME"], config_filename)
     else:
-        config_user = os.path.expanduser(os.path.join('~', '.config',
-                                                      config_filename))
+        config_user = os.path.expanduser(os.path.join("~", ".config", config_filename))
 
     config = configparser.ConfigParser()
-    config.read_dict({__package__: {'length': '10',
-                                    'pinlength': 4,
-                                    'algorithm': 'md5',
-                                    'salt': ''}})
+    config.read_dict(
+        {__package__: {"length": "10", "pinlength": 4, "algorithm": "md5", "salt": ""}}
+    )
     config.read([config_system, config_user])
     config = config[__package__]
 
     # Parse arguments
     parser = argparse.ArgumentParser()
-    parser.description = ("Derive a SuperGenPass password from a master "
-                          "password and a domain name.")
-    parser.add_argument("domain", nargs='?', help="domain name")
-    parser.add_argument("-p", "--pin", action='store_true',
-                        help="generate a PIN instead of a password")
+    parser.description = (
+        "Derive a SuperGenPass password from a master password and a domain name."
+    )
+    parser.add_argument("domain", nargs="?", help="domain name")
+    parser.add_argument(
+        "-p", "--pin", action="store_true", help="generate a PIN instead of a password"
+    )
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("-n", "--nostrip", action='store_false', dest='strip',
-                       help="use domain name as is without stripping")
-    group.add_argument("-g", "--graphical", action='store_true',
-                       help="launch graphical user interface")
+    group.add_argument(
+        "-n",
+        "--nostrip",
+        action="store_false",
+        dest="strip",
+        help="use domain name as is without stripping",
+    )
+    group.add_argument(
+        "-g", "--graphical", action="store_true", help="launch graphical user interface"
+    )
     group = parser.add_argument_group("generator options")
-    group.description = ("These options define how the password will be "
-                         "generated. The default options may be set in " +
-                         config_user + " or " + config_system +
-                         ". Options are set under the [" + __package__ +
-                         "] section, keys are the long arguments names.")
-    group.add_argument("-l", "--length", type=type_length,
-                       default=int(config['length']),
-                       help="length of the generated password (default: "
-                            "%(default)s)")
-    group.add_argument("-L", "--pinlength", type=type_pinlength,
-                       default=int(config['pinlength']),
-                       help="length of the generated PIN (default: "
-                            "%(default)s)")
-    group.add_argument("-a", "--algorithm", type=type_algorithm,
-                       default=config['algorithm'],
-                       help="hash algorithm (default: %(default)s)")
-    group.add_argument("-s", "--salt", default=config['salt'],
-                       help="salt to append to the master password")
+    group.description = (
+        "These options define how the password will be "
+        "generated. The default options may be set in "
+        + config_user
+        + " or "
+        + config_system
+        + ". Options are set under the ["
+        + __package__
+        + "] section, keys are the long arguments names."
+    )
+    group.add_argument(
+        "-l",
+        "--length",
+        type=type_length,
+        default=int(config["length"]),
+        help="length of the generated password (default: %(default)s)",
+    )
+    group.add_argument(
+        "-L",
+        "--pinlength",
+        type=type_pinlength,
+        default=int(config["pinlength"]),
+        help="length of the generated PIN (default: %(default)s)",
+    )
+    group.add_argument(
+        "-a",
+        "--algorithm",
+        type=type_algorithm,
+        default=config["algorithm"],
+        help="hash algorithm (default: %(default)s)",
+    )
+    group.add_argument(
+        "-s",
+        "--salt",
+        default=config["salt"],
+        help="salt to append to the master password",
+    )
     args = parser.parse_args(argv)
 
-    # Do real work
-    if args.graphical:
+    # Do real work. A windowed executable (PyInstaller --windowed, pythonw)
+    # has no console, so sys.stdin is None and the interactive CLI cannot
+    # work; fall back to the GUI in that case.
+    if args.graphical or sys.stdin is None:
         try:
             from . import pysideui
         except ModuleNotFoundError as exc:
             # PySide6 is an optional dependency (the "gui" extra)
-            if (exc.name or '').split('.')[0] != 'PySide6':
+            if (exc.name or "").split(".")[0] != "PySide6":
                 raise
-            sys.exit("The graphical interface needs PySide6. Install it "
-                     "with: pip install 'supergenpass[gui]'")
+            sys.exit(
+                "The graphical interface needs PySide6. Install it "
+                "with: pip install 'supergenpass[gui]'"
+            )
         pysideui.PySideUI(args).run()
     else:
         try:
@@ -139,5 +168,5 @@ def main(argv=None):
             print()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
