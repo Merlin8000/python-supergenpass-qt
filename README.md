@@ -100,7 +100,10 @@ window (see [WINDOWS.md](WINDOWS.md)).
 
 The default options may be altered in `~/.config/supergenpass.ini` (for
 user-specific configuration) or `/etc/supergenpass.ini` (for system-wide
-configuration). See `supergenpass -h` for more information.
+configuration). A template is provided in
+[`supergenpass.ini.sample`](supergenpass.ini.sample); copy it to one of the
+locations above and adjust the values. See `supergenpass -h` for more
+information.
 
 ## Author, license and acknowledgements
 

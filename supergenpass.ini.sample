@@ -1,0 +1,28 @@
+# SuperGenPass sample configuration file.
+#
+# Copy this file to one of the following locations and adjust the values:
+#   * ~/.config/supergenpass.ini   (user-specific configuration)
+#   * /etc/supergenpass.ini        (system-wide configuration)
+#
+# The user file overrides the system file when both are present.
+#
+# Options are set under the [supergenpass] section. The key names are the
+# long command-line argument names; each one overrides the built-in default.
+# Run `supergenpass -h` for the full list of options.
+
+[supergenpass]
+
+# Length of the generated password (minimum 4, default: 10).
+length = 10
+
+# Length of the generated PIN (between 3 and 8, default: 4).
+pinlength = 4
+
+# Hash algorithm used to derive the password. Must be an algorithm
+# available in Python's hashlib (e.g. md5, sha1, sha256, sha512).
+# Default: md5.
+algorithm = md5
+
+# Salt appended to the master password before hashing. Leave empty for
+# no salt (default).
+salt =
