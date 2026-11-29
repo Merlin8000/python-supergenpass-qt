@@ -30,6 +30,7 @@ import json
 import base64
 import hashlib
 import hmac
+import ipaddress
 import urllib.parse
 
 
@@ -190,22 +191,101 @@ with open(os.path.join(data_dir, 'tldlist.json')) as f:
     _toplevel_domains = set(json.load(f))
 
 
-# Matcher for an IPv4 address
-_ip_address = re.compile(r"^[0-9]{1,3}(?:\.[0-9]{1,3}){3}$")
+def _is_port(text):
+    """Return True if text is a non-empty string of ASCII digits."""
+    return text.isascii() and text.isdigit()
+
+
+def _strip_bracketed_ipv6(text):
+    """Return the host of a bracketed IPv6 address such as [::1] or
+    [::1]:8080, or None if text is not of that form."""
+    end = text.find("]")
+    if end < 0:
+        return None
+    host = text[1:end]
+    rest = text[end + 1 :]
+    if not host:
+        return None
+    if rest and not (rest.startswith(":") and _is_port(rest[1:])):
+        return None
+    return host
+
+
+def _strip_port(text):
+    """Return the host of a host or host:port string, or None if the part
+    after the colon is not a plain number."""
+    if ":" in text:
+        head, _, tail = text.partition(":")
+        if not head or not _is_port(tail):
+            return None
+        return head
+    return text
 
 
 def strip_domain(domain):
     """Strip a domain name/url to its base domain name. Return the stripped
     domain name or None if not a domain name or url."""
-    domain = domain.lower()
-    if '/' in domain or ':' in domain:
-        domain = urllib.parse.urlparse(domain).netloc
-    if _ip_address.match(domain):
+    if domain is None:
+        return None
+    domain = domain.strip().lower()
+    if not domain:
+        return None
+    # Drop any query string or fragment.
+    domain = domain.split("?", 1)[0].split("#", 1)[0]
+    if not domain:
+        return None
+    if "://" in domain or domain.startswith("//"):
+        # A URL with a scheme (or a protocol-relative URL): keep the host.
+        try:
+            domain = urllib.parse.urlparse(domain).netloc
+        except ValueError:
+            # urlparse rejects malformed URLs, e.g. an unclosed [ipv6] host.
+            return None
+        if not domain:
+            return None
+        if domain.startswith("["):
+            domain = _strip_bracketed_ipv6(domain)
+        else:
+            # user:pass@ is allowed in a URL, so split on the last @.
+            if "@" in domain:
+                domain = domain.rsplit("@", 1)[1]
+            domain = _strip_port(domain)
+    else:
+        # A bare host: an FQDN, an IP address or a host:port, with no path.
+        if "/" in domain:
+            return None
+        if domain.startswith("["):
+            domain = _strip_bracketed_ipv6(domain)
+        else:
+            if "@" in domain:
+                # A bare user@host; a colon in the user part means the
+                # input was a scheme like mailto:, not a host.
+                userinfo, _, host = domain.rpartition("@")
+                if not host or ":" in userinfo:
+                    return None
+                domain = host
+            domain = _strip_port(domain)
+    if domain is None:
+        return None
+    domain = domain.rstrip(".")
+    if not domain:
+        return None
+    # An IP address (IPv4 or IPv6) is its own base domain.
+    try:
+        ipaddress.ip_address(domain)
         return domain
-    parts = domain.split('.')
+    except ValueError:
+        if domain.replace(".", "").isdigit():
+            # Digits and dots only, but not a valid IP address.
+            return None
+    # A domain name consists of labels of letters, digits and hyphens.
+    # Anything else (spaces, punctuation, ...) is not a domain name.
+    if not re.fullmatch(r"[a-z0-9.-]+", domain):
+        return None
+    parts = domain.split(".")
     if len(parts) < 2:
         return None
-    elif len(parts) >= 3 and '.'.join(parts[-2:]) in _toplevel_domains:
-        return '.'.join(parts[-3:])
+    elif len(parts) >= 3 and ".".join(parts[-2:]) in _toplevel_domains:
+        return ".".join(parts[-3:])
     else:
-        return '.'.join(parts[-2:])
+        return ".".join(parts[-2:])

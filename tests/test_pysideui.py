@@ -206,6 +206,17 @@ class PySideUITest(unittest.TestCase):
         ui = self._make_ui()
         self.assertEqual(ui.f_domain.text(), 'example.com')
 
+    def test_clipboard_plain_sentence_leaves_the_domain_field_empty(self):
+        # A plain sentence with a couple of dots is not a domain: the field
+        # must stay empty instead of being prefilled with the last two
+        # "labels" of the sentence.
+        self.app.clipboard().setText(
+            'ty. ill let you know. im going to get them to seal up the holes '
+            'in the back next week and see if it stops him, or hes living '
+            'in the building')
+        ui = self._make_ui()
+        self.assertEqual(ui.f_domain.text(), '')
+
     def test_domain_field_stays_empty_without_argument_or_clipboard(self):
         ui = self._make_ui()
         self.assertEqual(ui.f_domain.text(), '')

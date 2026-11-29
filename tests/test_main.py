@@ -30,6 +30,15 @@ class MainDispatchTest(unittest.TestCase):
     """main() must pick the GUI or the CLI branch from the arguments
     and from whether a console (stdin) is available."""
 
+    def setUp(self):
+        # main() reads the system and user config files; keep the tests
+        # independent of whatever configuration is installed on the
+        # machine (a user's length = 14 would break the default-length
+        # assertions below).
+        config_read = mock.patch.object(main_module.configparser.ConfigParser, "read")
+        config_read.start()
+        self.addCleanup(config_read.stop)
+
     def _fake_pysideui(self):
         fake = mock.MagicMock(name="pysideui")
         fake.PySideUI = mock.MagicMock(name="PySideUI")
