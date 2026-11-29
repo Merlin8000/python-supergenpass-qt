@@ -17,7 +17,7 @@
 #
 # Installs supergenpass system-wide in a way that survives Python
 # major-version upgrades:
-#   - the package is symlinked from this checkout into /usr/local/lib
+#   - the package is copied from this checkout into /usr/local/lib
 #     (a version-neutral location),
 #   - /usr/local/bin/supergenpass is a #!/usr/bin/env python3 launcher,
 #   - the GUI dependency is the distribution's PySide6 (dnf-managed),
@@ -31,6 +31,7 @@ set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(dirname "$SCRIPT_DIR")
 PKG_DIR="$REPO_ROOT/supergenpass"
+LIB_PKG=/usr/local/lib/supergenpass
 
 if [ ! -f "$PKG_DIR/__init__.py" ]; then
     echo "error: package directory not found at $PKG_DIR" >&2
@@ -50,9 +51,18 @@ bash "$SCRIPT_DIR/uninstall-system.sh"
 #    distro's python and is kept up to date by dnf.
 dnf install -y python3-pyside6
 
-# 3. Version-neutral package location: symlink to this checkout, so
-#    'git pull' is all that is needed to update the app.
-ln -sfn "$PKG_DIR" /usr/local/lib/supergenpass
+# 3. Version-neutral package location: a copy of the package from this
+#    checkout (pure Python + data files), installed as root-owned files.
+#    Re-run this script after 'git pull' to update the installed copy.
+rm -rf -- "$LIB_PKG"
+(
+    cd "$PKG_DIR"
+    find . -type d -name '__pycache__' -prune -o \
+        -type f ! -name '*.pyc' -print0 |
+    while IFS= read -r -d '' f; do
+        install -Dm 0644 "$f" "$LIB_PKG/$f"
+    done
+)
 
 # 4. Version-agnostic launcher (follows whatever python3 is current).
 cat > /usr/local/bin/supergenpass <<'EOF'
@@ -75,9 +85,10 @@ install -D -m 0644 "$PKG_DIR/data/supergenpass.png" /usr/local/share/icons/hicol
 
 echo
 echo "Installed:"
-echo "  package:   /usr/local/lib/supergenpass -> $PKG_DIR"
+echo "  package:   $LIB_PKG (copied from $PKG_DIR)"
 echo "  launcher:  /usr/local/bin/supergenpass"
 echo "  desktop:   /usr/local/share/applications/supergenpass.desktop"
 echo "  icon:      /usr/local/share/icons/hicolor/100x100/apps/supergenpass.png"
 echo
 echo "Verify with: supergenpass --help   (and 'supergenpass -g' for the GUI)"
+echo "To update: git pull, then re-run this script."

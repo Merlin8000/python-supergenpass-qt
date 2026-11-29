@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 # Removes all traces of SuperGenPass from the system:
-#   - the version-agnostic install (package symlink, launcher, desktop
+#   - the version-agnostic install (package copy, launcher, desktop
 #     entry, icon),
 #   - old pip-based installs (version-locked site-packages copies, the
 #     duplicate /usr/local/sbin launcher, pip PySide6/shiboken6 wheels),

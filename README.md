@@ -23,13 +23,14 @@ install is the system-wide installer:
 sudo bash scripts/install-system.sh
 ```
 
-This symlinks the package from your checkout into `/usr/local/lib`, installs
+This copies the package from your checkout into `/usr/local/lib`, installs
 a version-agnostic `#!/usr/bin/env python3` launcher at
 `/usr/local/bin/supergenpass`, installs the desktop entry and icon, installs
 PySide6 from the distribution packages (for the graphical interface), and
 removes any stale `pip` installs. Because the package is pure Python and the
 launcher uses `env python3`, no action is needed when the distribution
-upgrades its Python, and a `git pull` is all that is needed to update the app.
+upgrades its Python. To update the app, do a `git pull` and re-run the
+installer.
 
 ### With pip
 
