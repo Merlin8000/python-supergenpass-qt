@@ -112,7 +112,7 @@ This project was adopted from [python-supergenpass](https://github.com/vianney/p
 by Vianney le Clément de Saint-Marcq, and modified to use PySide6 instead of GTK+.
 
 The source code for this project is available at
-<https://github.com/Merlin8000/python-supergenpass>.
+<https://github.com/Merlin8000/python-supergenpass-qt>.
 
 Copyright (C) 2026  Paul Dunbar <merlin AT ethernaut · net>
 Copyright (C) 2012-2013  Vianney le Clément de Saint-Marcq <vleclement AT gmail · com>
