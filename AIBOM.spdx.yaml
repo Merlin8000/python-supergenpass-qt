@@ -1,0 +1,66 @@
+SPDXID: SPDXRef-DOCUMENT
+name: supergenpass-python AIBOM
+documentNamespace: https://spdx.org/spdxdocs/supergenpass-python-AIBOM-782e2263-5205-486b-be29-a36e364b34a2
+spdxVersion: SPDX-2.3
+dataLicense: CC0-1.0
+creationInfo:
+  created: "2026-12-15T00:49:10Z"
+  creators:
+    - "Person: Paul Dunbar"
+    - "Tool: OpenCode (Qwen4 35B A3B via llamacpp)"
+  licenseListVersion: "3.25"
+
+packages:
+  - SPDXID: SPDXRef-Package-supergenpass-python
+    name: supergenpass-python
+    version: "0.1"
+    downloadLocation: NOASSERTION
+    filesAnalyzed: "true"
+    supplier: "Person: Paul Dunbar <merlin@ethernaut.net>"
+    originator: "Organization: Merlin8000"
+    copyrightText: >-
+      Copyright (C) 2026 Paul Dunbar <merlin@ethernaut.net>
+      Copyright (C) 2012-2013 Vianney le Clément de Saint-Marcq <vleclement@gmail.com>
+    licenseConcluded: GPL-3.0-or-later
+    externalRefs:
+      - referenceCategory: PACKAGE-MANAGER
+        referenceType: purl
+        referenceLocator: "pkg:github/Merlin8000/supergenpass-python"
+
+annotations:
+  - SPDXID: SPDXRef-Annotation-NoRuntimeAI
+    annotationType: OTHER
+    annotator: "Person: Paul Dunbar"
+    annotationDate: "2026-12-15T00:49:10Z"
+    annotatedElement: SPDXRef-Package-supergenpass-python
+    annotationText: >-
+      supergenpass-python contains no runtime AI components. It has no
+      machine-learning or AI dependencies (pyproject.toml declares
+      dependencies = []; the only optional dependency is PySide6-Essentials
+      for the GUI), no model files, datasets, or inference code, and makes no
+      calls to AI services. The SuperGenPass algorithm is a deterministic
+      hash-based password derivation scheme (MD5/SHA-1/SHA-256/SHA-512), not
+      AI. Keyword scans for AI/ML terms found only false positives
+      (AppUserModelID, "model" in license text, "embedding" in a docstring).
+  - SPDXID: SPDXRef-Annotation-AIDevProvenance
+    annotationType: OTHER
+    annotator: "Person: Paul Dunbar"
+    annotationDate: "2026-12-15T00:49:10Z"
+    annotatedElement: SPDXRef-Package-supergenpass-python
+    annotationText: >-
+      All 18 commits authored by Paul Dunbar in this repository were
+      AI-assisted, developed using the OpenCode agentic coding tool with
+      Qwen 3.8 and Qwen 4 language models (Qwen family, Alibaba Group).
+      Human authorship and direction are retained; the AI acted as a coding
+      assistant under human supervision. This assistance is recorded by
+      maintainer declaration, not in git metadata. Additionally, 2 commits
+      (b925575, c91aefd, 2026-09-20) were authored by Claude (Anthropic)
+      for icon/HiDPI fixes and carry Claude as the git author. The single
+      commit under the alternate identity merlin8000 (b4960c4) is included
+      in the AI-assisted set per maintainer declaration. See AIBOM.md for
+      the full commit-level provenance table.
+
+relationships:
+  - spdxElementId: SPDXRef-DOCUMENT
+    relationshipType: DESCRIBES
+    relatedSpdxElement: SPDXRef-Package-supergenpass-python
