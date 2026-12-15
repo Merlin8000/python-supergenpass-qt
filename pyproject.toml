@@ -30,7 +30,7 @@ dependencies = []
 gui = ["PySide6-Essentials"]
 
 [project.urls]
-Homepage = "https://github.com/Merlin8000/python-supergenpass"
+Homepage = "https://github.com/Merlin8000/python-supergenpass-qt"
 Upstream = "https://bitbucket.org/vianney/supergenpass"
 
 [project.scripts]

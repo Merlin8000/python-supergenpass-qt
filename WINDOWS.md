@@ -14,8 +14,8 @@ The password-generation core uses only Python's standard library and works on Wi
 Install Python 3.11 or newer, then run PowerShell commands like these:
 
 ```powershell
-git clone https://github.com/Merlin8000/python-supergenpass.git
-cd python-supergenpass
+git clone https://github.com/Merlin8000/python-supergenpass-qt.git
+cd python-supergenpass-qt
 py -m pip install .
 py -m supergenpass example.com
 ```
