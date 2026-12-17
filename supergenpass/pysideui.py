@@ -23,6 +23,12 @@ import sys
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+# QMimeData moved from QtGui to QtCore in Qt 6.9.
+try:
+    from PySide6.QtCore import QMimeData
+except ImportError:  # Qt < 6.9
+    from PySide6.QtGui import QMimeData
+
 from . import data_dir, generate, generate_pin, strip_domain
 
 # Base name of the desktop entry (supergenpass.desktop) and the name the
@@ -246,13 +252,24 @@ class VisualHashWidget(QtWidgets.QWidget):
 class PySideUI:
     """Qt-based user interface for SuperGenPass."""
 
-    # How long the copied password stays on the clipboard before it is cleared.
-    CLIPBOARD_TIMEOUT_MS = 120000
+    # Fallback for how long the copied password stays on the clipboard before
+    # it is cleared (in seconds), used when args carries no clipboard_timeout
+    # (e.g. when PySideUI is constructed directly in tests).
+    DEFAULT_CLIPBOARD_TIMEOUT_S = 30
 
     def __init__(self, args):
         self.password = ''
         self.masterhash = None
         self.shapes = []
+
+        # How long the copied password stays on the clipboard before it is
+        # cleared, in milliseconds. A short timeout does NOT stop clipboard
+        # managers from keeping a copy of the password (they capture it the
+        # instant it is set); it only limits how long the password sits in
+        # the clipboard for other software to read.
+        self.clipboard_timeout_ms = (
+            getattr(args, 'clipboard_timeout', self.DEFAULT_CLIPBOARD_TIMEOUT_S) * 1000
+        )
 
         _set_windows_app_id()  # must happen before any window is created
         # Qt takes the application name, and with it the X11 WM_CLASS that
@@ -405,6 +422,16 @@ class PySideUI:
         form_layout.addWidget(self.f_confirm, 2, 1)
         form_layout.addWidget(self.f_visualhash, 1, 2, 2, 1)
 
+        warning = QtWidgets.QLabel(
+            'Warning: your clipboard manager (CopyQ, Ditto, etc.) may keep a '
+            'copy of the password even after this window clears the clipboard. '
+            'The password is tagged as secret so Klipper skips it, but other '
+            'managers may not; stop yours before generating, or see the README '
+            'for per-manager options.'
+        )
+        warning.setWordWrap(True)
+        warning.setStyleSheet('color: #b35c00;')
+
         button_row = QtWidgets.QHBoxLayout()
         button_row.addStretch(1)
         button_row.addWidget(self.f_cancel)
@@ -413,6 +440,7 @@ class PySideUI:
         main_layout = QtWidgets.QVBoxLayout(self.window)
         main_layout.addLayout(form_layout)
         main_layout.addWidget(self.f_method)
+        main_layout.addWidget(warning)
         main_layout.addLayout(button_row)
 
         self.window.setLayout(main_layout)
@@ -537,10 +565,17 @@ class PySideUI:
         if not self.password:
             return
         clipboard = QtWidgets.QApplication.clipboard()
-        clipboard.setText(self.password)
+        # Tag the data with x-kde-passwordManagerHint so Klipper treats it as
+        # a password and keeps it out of its history. KeePassXC,
+        # KWalletManager and QtPass use the same hint; on Wayland the
+        # equivalent is wl-copy --sensitive.
+        mime_data = QMimeData()
+        mime_data.setText(self.password)
+        mime_data.setData('x-kde-passwordManagerHint', b'secret')
+        clipboard.setMimeData(mime_data)
         # The window is only hidden, not closed, so the process stays alive and
         # keeps owning the clipboard until on_timeout() wipes it and quits.
-        QtCore.QTimer.singleShot(self.CLIPBOARD_TIMEOUT_MS, self.on_timeout)
+        QtCore.QTimer.singleShot(self.clipboard_timeout_ms, self.on_timeout)
         self.window.hide()
 
     def on_timeout(self):

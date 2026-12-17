@@ -92,8 +92,31 @@ to get the full list of accepted arguments.
 To launch the graphical interface, use `supergenpass -g`. The domain textbox will
 be populated with the clipboard's content if a URL or domain name is
 recognized. The derived password will be copied to the clipboard when clicking
-on the OK button. If the password is still in the clipboard after 2 minutes,
-it will be cleared.
+on the OK button. If the password is still in the clipboard after 30 seconds
+(configurable with `--clipboard-timeout` / `clipboard-timeout` in the config
+file), it will be cleared.
+
+### A note about clipboard managers
+
+**Clipboard managers such as Klipper, CopyQ, Ditto, or the GNOME/KDE
+clipboard history keep a copy of everything you copy.** They capture the
+password the instant it is placed on the clipboard, so clearing the
+clipboard after a short timeout does *not* remove the password from their
+history. A short timeout only limits how long the password remains
+readable by other programs (malware or other applications watching the
+clipboard).
+
+To avoid leaving the password in a clipboard manager's history:
+
+* **Klipper (KDE):** Klipper has no per-application exclusion setting, but
+  it honors the `x-kde-passwordManagerHint` MIME hint: clipboard data
+  carrying that hint is kept out of Klipper's history. SuperGenPass sets
+  this hint (value `secret`) on the password it copies, the same way
+  KeePassXC, KWalletManager, and QtPass do, so Klipper will not record it.
+  (On Wayland, `wl-copy --sensitive` marks clipboard data the same way.)
+* **CopyQ:** supports ignore rules, including matching by window title.
+* stop the clipboard manager before generating, or
+* type the password manually instead of using the clipboard.
 
 On Windows, installing from source automatically adds a `SuperGenPass`
 entry to the Start Menu that opens the graphical interface without a console

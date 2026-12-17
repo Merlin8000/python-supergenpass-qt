@@ -53,6 +53,9 @@ def setup_data_files():
 class PySideUITest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # The tests must never touch the real session clipboard: force the
+        # offscreen platform before the QApplication is created.
+        os.environ['QT_QPA_PLATFORM'] = 'offscreen'
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
@@ -282,6 +285,24 @@ class PySideUITest(unittest.TestCase):
                                                stdout=b'localhost'))
         ui, run = self._make_ui_with_wl_paste(run)
         self.assertEqual(ui.f_domain.text(), '')
+
+    def test_clipboard_receives_the_password_with_the_secret_hint(self):
+        ui = self._make_ui()
+        ui.password = 'correct horse battery'
+        ui.on_apply()
+        mime_data = self.app.clipboard().mimeData()
+        self.assertEqual(mime_data.text(), 'correct horse battery')
+        # Klipper and other KDE components skip clipboard contents tagged
+        # with this hint, keeping the password out of their history.
+        self.assertEqual(mime_data.data('x-kde-passwordManagerHint'),
+                         b'secret')
+
+    def test_clipboard_timeout_defaults_to_thirty_seconds(self):
+        # The _make_ui Namespace has no clipboard_timeout attribute, so the
+        # defensive getattr default must apply.
+        ui = self._make_ui()
+        self.assertEqual(ui.clipboard_timeout_ms,
+                         pysideui.PySideUI.DEFAULT_CLIPBOARD_TIMEOUT_S * 1000)
 
 
 if __name__ == '__main__':

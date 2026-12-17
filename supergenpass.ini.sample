@@ -26,3 +26,14 @@ algorithm = md5
 # Salt appended to the master password before hashing. Leave empty for
 # no salt (default).
 salt =
+
+# How long (in seconds) the graphical interface keeps the generated
+# password on the clipboard before clearing it (default: 30).
+#
+# This does NOT prevent clipboard managers (CopyQ, Ditto, etc.) from
+# keeping a copy of the password: they capture it the instant it is
+# copied. A short timeout only limits how long the password sits on the
+# clipboard for other programs to read. Klipper is excluded automatically
+# because SuperGenPass tags the copied data with the x-kde-passwordManagerHint
+# MIME hint; for other managers, see the README for per-manager options.
+clipboard-timeout = 30

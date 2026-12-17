@@ -48,6 +48,25 @@ def type_algorithm(arg):
     return arg
 
 
+def type_clipboard_timeout(arg):
+    """argparse type= for --clipboard-timeout: a positive number of
+    seconds.  A short timeout does NOT stop clipboard managers from
+    keeping a copy of the password (they capture it the instant it is
+    set); it only limits how long the password sits in the clipboard
+    for other software to read."""
+    try:
+        seconds = int(arg)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "clipboard timeout must be a whole number of seconds, not {!r}".format(arg)
+        ) from None
+    if seconds < 1:
+        raise argparse.ArgumentTypeError(
+            "clipboard timeout must be at least 1 second, not {}".format(seconds)
+        )
+    return seconds
+
+
 def main(argv=None):
     """Entry point of the command-line and graphical programs.
 
@@ -65,7 +84,15 @@ def main(argv=None):
 
     config = configparser.ConfigParser()
     config.read_dict(
-        {__package__: {"length": "10", "pinlength": 4, "algorithm": "md5", "salt": ""}}
+        {
+            __package__: {
+                "length": "10",
+                "pinlength": 4,
+                "algorithm": "md5",
+                "salt": "",
+                "clipboard-timeout": "30",
+            }
+        }
     )
     config.read([config_system, config_user])
     config = config[__package__]
@@ -93,7 +120,7 @@ def main(argv=None):
     group = parser.add_argument_group("generator options")
     group.description = (
         "These options define how the password will be "
-        "generated. The default options may be set in "
+        "generated and handled. The default options may be set in "
         + config_user
         + " or "
         + config_system
@@ -127,6 +154,17 @@ def main(argv=None):
         "--salt",
         default=config["salt"],
         help="salt to append to the master password",
+    )
+    group.add_argument(
+        "--clipboard-timeout",
+        type=type_clipboard_timeout,
+        default=int(config["clipboard-timeout"]),
+        metavar="SECONDS",
+        help=(
+            "clear the copied password from the clipboard after this many "
+            "seconds (default: %(default)s). This does NOT prevent clipboard "
+            "managers from keeping a copy; see the README for details."
+        ),
     )
     args = parser.parse_args(argv)
 
